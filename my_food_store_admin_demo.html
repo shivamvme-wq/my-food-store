@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#173b2d"><title>My Food Store</title>
+<style>
+:root{--g:#173b2d;--gold:#f4bd55;--cream:#fffaf1;--ink:#20251f}*{box-sizing:border-box}
+body{margin:0;background:var(--cream);color:var(--ink);font-family:system-ui,-apple-system,Segoe UI,sans-serif}
+header{background:var(--g);color:white;padding:20px 16px 28px}nav,.wrap{max-width:960px;margin:auto}
+nav{display:flex;justify-content:space-between;align-items:center;gap:10px}.brand{font-size:1.25rem;font-weight:800}
+.btn{border:0;border-radius:11px;padding:11px 15px;background:var(--gold);font-weight:750;cursor:pointer}
+.hero{max-width:960px;margin:25px auto 0}.hero h1{font-size:clamp(2rem,6vw,3.3rem);margin:0 0 6px}.hero p{margin:0;color:#e2eee5}
+.wrap{padding:22px 16px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(205px,1fr));gap:14px}
+.card,.panel{background:white;border:1px solid #eee4d5;border-radius:16px;padding:16px;box-shadow:0 3px 12px #39250c0b}
+.food{font-size:3rem;text-align:center;padding:15px;background:#f8f0e2;border-radius:12px}.muted{color:#69736a;font-size:.9rem}
+.price{font-weight:800;margin:9px 0}.add{width:100%;background:var(--g);color:white}.panel{margin-top:20px}
+.line{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid #eee}
+input,textarea{width:100%;padding:11px;border:1px solid #d9d9d0;border-radius:10px;margin:6px 0 12px;font:inherit}
+label{font-weight:650}.choice{display:flex;gap:9px;align-items:center;margin:10px 0}.choice input{width:auto;margin:0}
+.note{background:#fff3d7;padding:12px;border-radius:12px;font-size:.9rem}.total{font-size:1.2rem;font-weight:850}
+footer{text-align:center;color:#69736a;padding:25px}.adminrow{display:grid;grid-template-columns:1fr 110px 100px;gap:8px;align-items:center;margin:8px 0}
+.adminrow input{margin:0}.hidden{display:none}#confirmation{white-space:pre-wrap;line-height:1.5}
+@media(max-width:480px){.adminrow{grid-template-columns:1fr 85px}.adminrow button{grid-column:1/-1}}
+</style></head>
+<body>
+<header><nav><div class="brand">🍴 My Food Store</div><button class="btn" onclick="document.querySelector('#cart').scrollIntoView({behavior:'smooth'})">Cart (<span id="count">0</span>)</button></nav>
+<div class="hero"><h1>स्वाद जो दिल जीत ले!</h1><p>ताज़ा भारतीय स्नैक्स • आपके इलाके में Home Delivery</p></div></header>
+<main class="wrap">
+<h2>हमारा मेन्यू</h2><div class="grid" id="products"></div>
+<section class="panel" id="cart"><h2>आपका Cart</h2><div id="items" class="muted">अभी cart खाली है।</div><p class="total">कुल: ₹<span id="total">0</span></p>
+<h2>Checkout Details</h2><label>नाम</label><input id="customer" placeholder="ग्राहक का नाम">
+<label>मोबाइल नंबर</label><input id="phone" inputmode="tel" placeholder="मोबाइल नंबर">
+<label>डिलीवरी का पता</label><textarea id="address" rows="2" placeholder="घर का नंबर, गली, इलाका"></textarea>
+<h3>Payment Method</h3><label class="choice"><input type="radio" name="payment" value="UPI (demo)" checked> UPI Payment (Demo)</label>
+<label class="choice"><input type="radio" name="payment" value="Cash on Delivery"> Cash on Delivery</label>
+<div class="note">UPI अभी demo है। इससे कोई पैसा transfer नहीं होता। Live payment के लिए सुरक्षित payment gateway और merchant setup चाहिए।</div>
+<button class="btn" style="width:100%;margin-top:14px" onclick="checkout()">ऑर्डर की जानकारी देखें</button><div id="confirmation" aria-live="polite"></div></section>
+<section class="panel"><h2>🔐 Shop Admin</h2><p class="muted">मेन्यू बदलने के लिए admin demo खोलें।</p>
+<div id="loginBox"><label>Demo password</label><input id="adminPass" type="password" placeholder="Demo password">
+<button class="btn" onclick="login()">Admin खोलें</button><p id="loginMsg" class="muted"></p></div>
+<div id="adminBox" class="hidden"><div class="note">महत्वपूर्ण: यह केवल demo password gate है। HTML file में password देखा या bypass किया जा सकता है। इसे public website पर असली सुरक्षा न समझें।</div>
+<h3>Products और कीमतें</h3><div id="adminProducts"></div><button class="btn" onclick="saveAdmin()">मेन्यू सेव करें</button> <button class="btn" onclick="logout()">Logout</button><p id="adminMsg" class="muted"></p></div>
+</section></main><footer>© My Food Store • Website demo</footer>
+<script>
+const ADMIN_DEMO_PASSWORD="food123";
+let products=[
+{id:1,name:"समोसा",price:15,emoji:"🥟"},{id:2,name:"कचौरी",price:20,emoji:"🫓"},
+{id:3,name:"पकौड़ा",price:30,emoji:"🧆"},{id:4,name:"जलेबी",price:25,emoji:"🍯"}];
+const cart={},fmt=n=>n.toLocaleString("en-IN");
+function render(){
+ document.getElementById("products").innerHTML=products.map(p=>`<article class="card"><div class="food">${p.emoji}</div><h3>${p.name}</h3><div class="price">₹${p.price}</div><button class="btn add" onclick="add(${p.id})">Cart में जोड़ें</button></article>`).join("");
+ const selected=products.filter(p=>cart[p.id]);document.getElementById("items").innerHTML=selected.length?selected.map(p=>`<div class="line"><span>${p.name} × ${cart[p.id]}</span><span><button onclick="change(${p.id},-1)">−</button> <button onclick="change(${p.id},1)">+</button> ₹${p.price*cart[p.id]}</span></div>`).join(""):"अभी cart खाली है।";
+ document.getElementById("count").textContent=Object.values(cart).reduce((a,b)=>a+b,0);
+ document.getElementById("total").textContent=fmt(products.reduce((s,p)=>s+p.price*(cart[p.id]||0),0));
+}
+function add(id){cart[id]=(cart[id]||0)+1;render()}function change(id,d){cart[id]=(cart[id]||0)+d;if(cart[id]<=0)delete cart[id];render()}
+function checkout(){const chosen=products.filter(p=>cart[p.id]),name=document.getElementById("customer").value.trim(),phone=document.getElementById("phone").value.trim(),address=document.getElementById("address").value.trim(),out=document.getElementById("confirmation");
+if(!chosen.length){out.textContent="पहले cart में सामान जोड़ें।";return}if(!name||!phone||!address){out.textContent="कृपया नाम, मोबाइल और पता भरें।";return}
+const method=document.querySelector('input[name="payment"]:checked').value,total=products.reduce((s,p)=>s+p.price*(cart[p.id]||0),0);
+out.textContent="\\nऑर्डर सारांश (DEMO)\\n"+chosen.map(p=>`${p.name} × ${cart[p.id]} = ₹${p.price*cart[p.id]}`).join("\\n")+`\\nकुल: ₹${total}\\nनाम: ${name}\\nमोबाइल: ${phone}\\nपता: ${address}\\nPayment: ${method}\\n\\nअभी ऑर्डर दुकान को भेजा नहीं गया है और भुगतान नहीं हुआ है।`;}
+function login(){if(document.getElementById("adminPass").value===ADMIN_DEMO_PASSWORD){document.getElementById("adminBox").classList.remove("hidden");document.getElementById("loginBox").classList.add("hidden");adminRender()}else document.getElementById("loginMsg").textContent="Password सही नहीं है।"}
+function logout(){document.getElementById("adminBox").classList.add("hidden");document.getElementById("loginBox").classList.remove("hidden");document.getElementById("adminPass").value=""}
+function adminRender(){document.getElementById("adminProducts").innerHTML=products.map(p=>`<div class="adminrow"><strong>${p.emoji} ${p.name}</strong><input type="number" min="0" id="price${p.id}" value="${p.price}" aria-label="${p.name} price"><button class="btn" onclick="removeProduct(${p.id})">हटाएँ</button></div>`).join("")}
+function saveAdmin(){products.forEach(p=>{const v=Number(document.getElementById("price"+p.id)?.value);if(Number.isFinite(v)&&v>=0)p.price=v});render();adminRender();document.getElementById("adminMsg").textContent="इस demo session में कीमतें अपडेट हो गईं।"}
+function removeProduct(id){products=products.filter(p=>p.id!==id);delete cart[id];render();adminRender();document.getElementById("adminMsg").textContent="Product demo से हटाया गया।"}
+render();
+</script></body></html>
